@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f8f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ナニスル">
+<title>ナニスル</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8f5;color:#243830;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;line-height:1.6}main{max-width:540px;margin:auto;padding:24px 18px calc(110px + env(safe-area-inset-bottom));padding-top:max(24px,env(safe-area-inset-top))}header{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px}.logo{background:#d6e9dc;border-radius:14px;width:42px;height:42px;display:grid;place-items:center}.tag{font-size:13px;color:#52675d;margin:8px 0 30px}h1{font-size:29px;line-height:1.35;margin:12px 0}h2{font-size:19px;margin:20px 0 10px}.hint{color:#52675d;font-size:14px;margin:0 0 20px}.stack{display:grid;gap:12px}.tile,.panel{background:white;border:1px solid #dfe8e1;border-radius:20px;padding:16px;box-shadow:0 3px 12px #233b2910}.tile{display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:84px;text-decoration:none;color:inherit}.tile strong{display:block;font-size:18px;overflow-wrap:anywhere}.tile small{display:block;color:#52675d;overflow-wrap:anywhere}.tile .arrow{margin-left:auto;color:#527665}.emoji{flex:none;width:49px;height:49px;border-radius:15px;background:#e3eee7;display:grid;place-items:center;font-size:25px}button,input{font:inherit}button{cursor:pointer;color:inherit;border:1px solid #dce6de;background:white;border-radius:13px;min-height:46px;padding:9px 13px;font-weight:650}button:disabled{opacity:.35;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #537c65;outline-offset:3px}.primary{background:#d6e9dc;border-color:#b7d4c1}.danger{color:#9e3838}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.actions button{flex:1;white-space:nowrap}.wide{width:100%;margin-top:12px}.back{margin-bottom:12px}.dock{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid #dfe8e1;padding:10px 18px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;z-index:2}.dock button{width: min(45%,240px);min-height:52px}.active{background:#d6e9dc;border-color:#b7d4c1}label{display:block;font-weight:650;margin:13px 0 4px}input{width:100%;padding:12px;border:1px solid #b9c9be;border-radius:12px;background:white;color:#243830;font-size:16px}.notice{padding:10px 12px;border-radius:12px;background:#fff1d5;color:#674b19;font-size:14px;margin:12px 0}.empty{padding:18px;text-align:center;color:#52675d}.sub{font-size:13px;color:#52675d;overflow-wrap:anywhere}.panel strong{overflow-wrap:anywhere} [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><span class="logo" aria-hidden="true">✦</span>ナニスル</header>
+<p class="tag">なんとなく、から、目的のあるスマホ時間へ。</p>
+<p id="notice" class="notice" role="status" hidden></p>
+<section id="screen"></section>
+</main>
+<nav class="dock" aria-label="画面切り替え"><button id="home" type="button">⌂ ホーム</button><button id="manage" type="button">⚙ 編集・設定</button></nav>
+<script>
+'use strict';
+const KEY='nanisuru.v1';
+const initial=[
+{name:'楽しみたい',icon:'🎬',links:[{name:'YouTube',url:'https://www.youtube.com/',icon:'▶️'},{name:'Instagram',url:'https://www.instagram.com/',icon:'📷'}]},
+{name:'学びたい',icon:'📚',links:[{name:'ChatGPT',url:'https://chatgpt.com/',icon:'💬'},{name:'Wikipedia',url:'https://ja.wikipedia.org/',icon:'📖'}]},
+{name:'何か作りたい',icon:'🎨',links:[{name:'Canva',url:'https://www.canva.com/',icon:'✏️'}]},
+{name:'リラックスしたい',icon:'🌿',links:[{name:'Spotify',url:'https://open.spotify.com/',icon:'🎧'}]}
+];
+const screen=document.getElementById('screen'),notice=document.getElementById('notice');
+let data=JSON.parse(JSON.stringify(initial)),view='home',selected=-1,editing=null,storageOK=true;
+function message(t){notice.textContent=t;notice.hidden=!t;}
+function safeURL(value){try{const u=new URL(value.trim());return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}}
+function valid(x){return Array.isArray(x)&&x.every(c=>c&&typeof c.name==='string'&&typeof c.icon==='string'&&Array.isArray(c.links)&&c.links.every(l=>l&&typeof l.name==='string'&&typeof l.icon==='string'&&typeof l.url==='string'&&safeURL(l.url)));}
+try{const raw=localStorage.getItem(KEY);if(raw!==null){const parsed=JSON.parse(raw);if(!valid(parsed))throw Error('invalid');data=parsed;} }catch{storageOK=false;message('保存データを読み込めません。初期表示を使用します。既存データは上書きしません。');}
+function save(){if(!storageOK){message('保存できない状態です。変更はこの画面を閉じるまでの一時的なものです。');return;}try{localStorage.setItem(KEY,JSON.stringify(data));message('変更を保存しました。');}catch{message('保存に失敗しました。変更は一時的なものです。');}}
+function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n;}
+function btn(txt,fn,cls){const b=el('button',txt,cls);b.type='button';b.addEventListener('click',fn);return b;}
+function go(v,i=-1){view=v;selected=i;editing=null;render();window.scrollTo(0,0);}
+function heading(t,h){screen.append(el('h1',t));if(h)screen.append(el('p',h,'hint'));}
+function tile(item,sub,fn,url){const b=url?el('a',undefined,'tile'):btn('',fn,'tile');if(url){b.href=url;b.target='_blank';b.rel='noopener noreferrer';}const icon=el('span',item.icon||'🔗','emoji');icon.setAttribute('aria-hidden','true');const text=el('span');text.append(el('strong',item.name));if(sub)text.append(el('small',sub));b.append(icon,text,el('span','›','arrow'));return b;}
+function move(arr,i,d){const j=i+d;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];save();render();}
+function controls(arr,i,edit,remove){const a=el('div',undefined,'actions');const up=btn('↑ 上へ',()=>move(arr,i,-1)),down=btn('↓ 下へ',()=>move(arr,i,1));up.disabled=i===0;down.disabled=i===arr.length-1;a.append(up,down,btn('編集',edit),btn('削除',remove,'danger'));return a;}
+function remove(arr,i,label){if(confirm('「'+label+'」を削除しますか？')){arr.splice(i,1);save();render();}}
+function form(kind,ci,li=-1){editing={kind,ci,li};render();window.scrollTo(0,0);}
+function renderForm(){const {kind,ci,li}=editing,isCat=kind==='category',old=isCat?data[ci]:data[ci].links[li];heading((old?'編集':'追加')+'：'+(isCat?'カテゴリー':'起動先'));const f=el('form',undefined,'panel');function field(label,id,value,placeholder,max){const l=el('label',label);l.htmlFor=id;const input=el('input');input.id=id;input.value=value||'';input.placeholder=placeholder;input.maxLength=max;f.append(l,input);return input;}
+const name=field('名前','name',old?.name,'例：調べたい',60);name.required=true;const icon=field('アイコン（絵文字・任意）','icon',old?.icon,'例：🔎',16);let url;if(!isCat){url=field('Webリンク（HTTPS）','url',old?.url,'https://example.com/',2048);url.type='url';url.inputMode='url';url.required=true;url.autocapitalize='none';url.spellcheck=false;}
+const err=el('p','','notice');err.hidden=true;err.setAttribute('role','alert');f.append(err);const submit=el('button','保存する','primary wide');submit.type='submit';f.append(submit,btn('キャンセル',()=>{editing=null;render();},'wide'));f.addEventListener('submit',e=>{e.preventDefault();const n=name.value.trim(),ic=icon.value.trim()||(isCat?'✨':'🔗'),u=isCat?null:safeURL(url.value);if(!n||(!isCat&&!u)){err.textContent='名前と有効な https:// のリンクを入力してください。';err.hidden=false;return;}if(isCat){if(old){old.name=n;old.icon=ic;}else data.push({name:n,icon:ic,links:[]});}else{const item={name:n,icon:ic,url:u};if(old)data[ci].links[li]=item;else data[ci].links.push(item);}editing=null;save();render();});screen.append(f);}
+function render(){screen.replaceChildren();document.getElementById('home').classList.toggle('active',view==='home'||view==='category');document.getElementById('manage').classList.toggle('active',view==='manage'||view==='links');if(editing){renderForm();return;}
+const stack=el('div',undefined,'stack');
+if(view==='home'){heading('今、何をしたい？','目的をひとつ選んで、スマホ時間を始めよう。');data.forEach((c,i)=>stack.append(tile(c,c.links.length+' 件の起動先',()=>go('category',i))));if(!data.length)stack.append(el('p','編集・設定からカテゴリーを追加できます。','empty'));screen.append(stack);}
+else if(view==='category'){const c=data[selected];if(!c){go('home');return;}screen.append(btn('‹ 目的を選び直す',()=>go('home'),'back'));heading(c.icon+' '+c.name,'開きたいサービスを選んでください。');c.links.forEach(l=>stack.append(tile(l,new URL(l.url).hostname,null,safeURL(l.url))));if(!c.links.length)stack.append(el('p','起動先はまだありません。','empty'));screen.append(stack);}
+else if(view==='manage'){heading('編集・設定','カテゴリーを自分の目的に合わせて整理できます。');data.forEach((c,i)=>{const p=el('div',undefined,'panel');p.append(el('strong',c.icon+' '+c.name),el('div',c.links.length+' 件の起動先','sub'),btn('起動先を編集 ›',()=>go('links',i),'wide'),controls(data,i,()=>form('category',i),()=>remove(data,i,c.name+'（起動先も含む）')));stack.append(p);});screen.append(stack,btn('＋ カテゴリーを追加',()=>form('category',-1),'primary wide'));}
+else if(view==='links'){const c=data[selected];if(!c){go('manage');return;}screen.append(btn('‹ カテゴリー一覧',()=>go('manage'),'back'));heading(c.icon+' '+c.name,'起動先を追加・編集・並べ替えできます。');c.links.forEach((l,i)=>{const p=el('div',undefined,'panel');p.append(el('strong',l.icon+' '+l.name),el('div',l.url,'sub'),controls(c.links,i,()=>form('link',selected,i),()=>remove(c.links,i,l.name)));stack.append(p);});screen.append(stack,btn('＋ 起動先を追加',()=>form('link',selected),'primary wide'));}}
+document.getElementById('home').addEventListener('click',()=>go('home'));document.getElementById('manage').addEventListener('click',()=>go('manage'));render();
+</script>
+</body>
+</html>
